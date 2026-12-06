@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Pagine statiche",
+		"description": "Pubblica pagine e build statiche sotto /static-serve/ — la cartella servita da Caddy davanti a dsh — senza permessi Full access. static_serve_link crea un link simbolico nella cartella servita, static_serve_unlink lo rimuove, static_serve_list mostra cosa è pubblicato. Alla sessione basta Workspace Write, e ogni link (creato, sostituito o rimosso) deve risolvere dentro le cartelle in cui quella sessione può davvero scrivere: il suo workspace e le directory concesse, senza uscite tramite catene di symlink.",
+		"detail": "docs/DETAIL.md"
+	}
+}

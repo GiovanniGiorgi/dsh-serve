@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Static serve",
+		"description": "Publish pages and static builds under /static-serve/ — the folder Caddy serves in front of dsh — without Full access. static_serve_link creates a symlink in the served folder, static_serve_unlink removes one, static_serve_list shows what is published. A session needs only Workspace Write, and every link (created, replaced or removed) must resolve inside the folders that session can actually write: its workspace and granted directories, with no escape through symlink chains.",
+		"detail": "docs/DETAIL.md"
+	}
+}

@@ -1,0 +1,31 @@
+{
+	"name": "@local/dsh-static-serve",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Publish pages and static builds under /static-serve/ without Full access: static_serve_link and static_serve_unlink create or remove symlinks in the served folder from plugin Host code, accepting only targets that resolve inside the folders the calling session may actually write (its workspace and granted directories); static_serve_list shows the served entries with their validity.",
+	"peerDependencies": {
+		"@deepseek-ai/schemastery": "^3.18.5"
+	},
+	"exports": {
+		".": "./index.js",
+		"./locale/*.json": "./locale/*.json",
+		"./icon": "./icon.svg"
+	},
+	"files": [
+		"index.js",
+		"paths.js",
+		"cordis.patch.yml",
+		"locale/*.json",
+		"docs/DETAIL.md",
+		"icon.svg"
+	],
+	"dsh": {
+		"bundle": {
+			"patch": "./cordis.patch.yml"
+		}
+	},
+	"scripts": {
+		"test": "node test/paths.test.mjs"
+	}
+}

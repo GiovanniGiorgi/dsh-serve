@@ -1,0 +1,13 @@
+- insert:
+    - id: static-serve
+      name: '@local/dsh-static-serve'
+
+# Developer convenience: point the Host HMR watcher at this package directory
+# so editing index.js / paths.js reloads the plugin entry live (module cache
+# clear + re-apply), without restarting dsh. The base row ships `root: []`;
+# this override replaces the config, and the base default carries no other
+# keys. Drop this entry for a frozen production box.
+- id: hmr
+  config:
+    root:
+      - /workspace/deepseek-harness/local-plugins/dsh-static-serve
