@@ -61,9 +61,8 @@ Full details: [docs/DETAIL.md](docs/DETAIL.md).
 dsh plugin add https://github.com/GiovanniGiorgi/dsh-serve
 ```
 
-The package is published under the name `@local/dsh-static-serve`
-(`cordis.patch.yml` mounts it into the agent composition); rename at the next
-release if you install it under another name.
+The package name is `dsh-serve` (`cordis.patch.yml` mounts it into the agent
+composition under the same name).
 
 ## Development
 
