@@ -11,7 +11,8 @@ import { checkContainment, inside, isValidName, realAncestor, relativeLink } fro
 // --- name validation ---------------------------------------------------------
 
 test('valid names are single URL segments', () => {
-	for (const name of ['report-2026-12', 'status.html', 'MioApp_1', 'a', 'x.min.js', 'v1.2.3-rc_1']) {
+	for (const name of ['report-2026-12', 'status.html', 'MioApp_1', 'a', 'x.min.js', 'v1.2.3-rc_1', 'app.conf.bak', 'legacy.conf']) {
+		// Names are plain content: the plugin gives no server meaning to a name.
 		assert.equal(isValidName(name), true, name);
 	}
 });
@@ -27,8 +28,6 @@ test('invalid names are refused', () => {
 		'-dash-first', // leading dash
 		'trailing.', // trailing dot
 		'a..b', // doubled dot anywhere
-		'app.spa.caddy', // Caddy imports *.spa.caddy as config
-		'APP.SPA.CADDY', // same, case-insensitive
 		'a b', // space
 		'a\\b', // backslash
 		'x\0y', // NUL

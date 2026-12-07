@@ -15,13 +15,12 @@ import { lstat, readlink, realpath, stat } from 'node:fs/promises';
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 /**
- * Whether a name is usable as a served link. A name ending in `.spa.caddy`
- * is refused even as a symlink: Caddy imports `*.spa.caddy` from the served
- * folder as configuration at startup, and a published link must never become
- * part of the gate's config.
+ * Whether a name is usable as a served link: one URL segment, no `..`, not
+ * ending in `.`. Names are plain content names — the plugin publishes them and
+ * never assigns them server meaning of its own.
  */
 export function isValidName(name) {
-	return typeof name === 'string' && NAME_RE.test(name) && !name.includes('..') && !name.endsWith('.') && !name.toLowerCase().endsWith('.spa.caddy');
+	return typeof name === 'string' && NAME_RE.test(name) && !name.includes('..') && !name.endsWith('.');
 }
 
 /** Whether `child` is `root` or below it, compared by whole path segments. Both must be normalized absolute paths. */

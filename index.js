@@ -1,7 +1,7 @@
 // Host half of dsh-serve.
 //
-// Caddy — the gate in front of dsh — serves one folder (DSH_STATIC_SERVE_DIR,
-// default `/data/static-serve`) at `/static-serve/…`, behind the same password
+// The HTTP gate in front of dsh serves one folder (DSH_STATIC_SERVE_DIR,
+// default `/srv/static-serve`) at `/static-serve/…`, behind the same password
 // as dsh. Content is published by symlinks inside it, usually pointing at
 // `/workspace/…`. That folder lives outside every session workspace, so the
 // session's own `bash`, `write` and `edit` cannot touch it under
@@ -20,9 +20,9 @@
 //      roots through a symlink chain is refused, so a served URL can never
 //      publish bytes the session had no write access to.
 //
-// The tools never follow a link they did not verify, remove only symlinks
-// (never real files or folders), and refuse link names ending in `.spa.caddy`
-// because Caddy imports that pattern as configuration.
+// The tools never follow a link they did not verify and remove only symlinks
+// (never real files or folders). Published names are plain content: what a
+// server does with a name is the deployment's business, not this plugin's.
 import path from 'node:path';
 import { lstat, readdir, readlink, rename, symlink, unlink } from 'node:fs/promises';
 import z from '@deepseek-ai/schemastery';
@@ -136,13 +136,13 @@ function refusal(code, hint) {
 }
 
 const LINK_DESCRIPTION =
-	'Publish content under /static-serve/ — the folder Caddy serves in front of dsh, behind the same password — by creating a symlink in the served folder. ' +
+	'Publish content under /static-serve/ — the folder the HTTP gate in front of dsh serves, behind the same password — by creating a symlink in the served folder. ' +
 	'Runs as plugin Host code, so Workspace Write is enough: the session\u2019s own bash cannot write there and Full access is not needed. ' +
 	'target is an absolute path or a path relative to this session\u2019s workspace; it must exist and resolve inside a folder this session may actually write ' +
 	'(its workspace or a granted directory) — otherwise the link is refused, and a link may never escape those roots through a symlink chain. ' +
 	'The stored symlink is served-folder-relative, so it survives host path changes. Answers the URL path and, unless check: false, an unauthenticated HTTP probe ' +
 	'(401 = served behind the gate; 404 = not served). No restart is ever needed for plain links. ' +
-	'See the static-serve docs for SPAs: a .spa.caddy deep-link fallback is not managed here and needs a container restart.';
+	'Router-based SPAs should build with hash routing (e.g. Angular `withHashLocation()`): publishing itself never needs a server restart.';
 
 function linkTool(scope, config) {
 	return {
@@ -153,7 +153,7 @@ function linkTool(scope, config) {
 			properties: {
 				name: {
 					type: 'string',
-					description: 'Link name inside the served folder — the URL becomes /static-serve/<name>/. One segment: letter or digit first, then letters, digits, dot, dash, underscore; never ending in .spa.caddy.',
+					description: 'Link name inside the served folder — the URL becomes /static-serve/<name>/. One segment: letter or digit first, then letters, digits, dot, dash, underscore.',
 				},
 				target: {
 					type: 'string',
@@ -182,7 +182,7 @@ function linkTool(scope, config) {
 					targetAbs: { type: 'string', description: 'Absolute published path.' },
 					action: { type: 'string', enum: ['created', 'replaced'] },
 					served: { type: 'boolean', description: 'True when the published path exists through the stored link.' },
-					httpProbe: { type: 'integer', description: 'Status of the unauthenticated probe: 401 means Caddy serves it behind the gate. Absent when probing is off or the gate is unreachable.' },
+					httpProbe: { type: 'integer', description: 'Status of the unauthenticated probe: 401 means the gate routes the path (auth required). Absent when probing is off or the server is unreachable.' },
 					error: { type: 'string' },
 					hint: { type: 'string' },
 				},
@@ -200,7 +200,7 @@ function linkTool(scope, config) {
 		isConcurrencySafe: () => false,
 		async execute(args, exec) {
 			const name = String(args?.name ?? '');
-			if (!isValidName(name)) return refusal('invalid-name', 'One URL segment: letter or digit first, then letters, digits, dot, dash, underscore (max 64), no path separators, not ending in .spa.caddy.');
+			if (!isValidName(name)) return refusal('invalid-name', 'One URL segment: letter or digit first, then letters, digits, dot, dash, underscore (max 64), no path separators.');
 			const gateResult = gate(scope, exec, 'static_serve_link');
 			if (gateResult.error) return gateResult;
 			const serve = await resolvedServeDir(config);
@@ -363,7 +363,7 @@ function listTool(scope, config) {
 							type: 'object',
 							properties: {
 								name: { type: 'string' },
-								kind: { type: 'string', enum: ['symlink', 'directory', 'file', 'caddy-config'], description: 'caddy-config is a *.spa.caddy file: Caddy reads it at startup.' },
+								kind: { type: 'string', enum: ['symlink', 'directory', 'file'], description: 'Entry type inside the served folder.' },
 								target: { type: 'string', description: 'Raw link body, symlinks only.' },
 								targetAbs: { type: 'string' },
 								exists: { type: 'boolean', description: 'Whether the link target exists (the entry itself, otherwise).' },
@@ -415,7 +415,7 @@ function listTool(scope, config) {
 				} else if (info.isDirectory()) {
 					entries.push({ name, kind: 'directory', urlPath: `/static-serve/${name}/` });
 				} else {
-					entries.push({ name, kind: name.toLowerCase().endsWith('.spa.caddy') ? 'caddy-config' : 'file', urlPath: `/static-serve/${name}` });
+					entries.push({ name, kind: 'file', urlPath: `/static-serve/${name}` });
 				}
 			}
 			return { root: serve.dir, entries, truncated: names.length > cap };

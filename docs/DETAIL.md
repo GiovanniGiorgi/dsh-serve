@@ -1,8 +1,8 @@
 # dsh-serve
 
-Publishes pages and static web builds under `/static-serve/`, the folder Caddy
-serves in front of dsh behind the same password, without ever granting the
-session Full access.
+Publishes pages and static web builds under `/static-serve/`, the folder the
+HTTP gate in front of dsh serves behind the same password, without ever
+granting the session Full access.
 
 ## Why a plugin
 
@@ -22,7 +22,7 @@ folder — while the tool itself is the boundary that decides what is allowed.
   stored link is served-folder-relative (`../../workspace/…`), so it survives
   host path changes. `replace: true` re-points an existing symlink atomically.
   Unless `check: false`, the result carries an unauthenticated HTTP probe:
-  `401` means Caddy routes the path behind the gate; `404` means it is not
+  `401` means the gate routes the path; `404` means it is not
   being served. Plain links never need a restart.
 - **`static_serve_unlink`** — removes a served symlink. Only symlinks are ever
   removed; real files and folders are refused. Dangling links still inside the
@@ -45,10 +45,8 @@ In addition:
 
 - the session's sandbox mode must not be `read-only` — Workspace Write is the
   regime this plugin serves, and Full access is never required;
-- link names are single URL segments and are never allowed to end in
-  `.spa.caddy`: Caddy imports that pattern from the served folder as
-  configuration at startup, and a published link must not become part of the
-  gate's config;
+- link names are single URL segments, treated as plain content: the plugin
+  gives no server meaning to a name;
 - the tools never follow an unverified link and never write anything other than
   the symlink itself (and its atomic temporary during `replace`).
 
@@ -66,9 +64,10 @@ In addition:
 
 ## Limitations
 
-- `.spa.caddy` deep-link fallbacks for router-based SPAs are **not** managed
-  here: a malformed one makes Caddy refuse to start, and adding or removing one
-  requires a container restart. That stays a deliberate, human action.
+- Deep-link fallbacks for router-based SPAs are server configuration and out of
+  scope: by convention the app builds with hash routing (Angular:
+  `provideRouter(routes, withHashLocation())`), which needs nothing from the
+  server beyond the plain folder publish.
 - The real end-to-end check (content rendering, styles, router) belongs to an
   authenticated browser; the agent can only prove the HTTP status.
 - There is no directory browsing: anything not linked stays 404.
