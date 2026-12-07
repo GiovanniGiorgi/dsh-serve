@@ -1,4 +1,4 @@
-# Static serve
+# dsh-serve
 
 Publishes pages and static web builds under `/static-serve/`, the folder Caddy
 serves in front of dsh behind the same password, without ever granting the
@@ -6,7 +6,8 @@ session Full access.
 
 ## Why a plugin
 
-The served folder (`DSH_STATIC_SERVE_DIR`, default `/data/static-serve`) lives
+The served folder (dsh-box points at it with `$DSH_STATIC_SERVE_DIR`, default
+`/data/static-serve`) lives
 outside every session workspace, so under Workspace Write the session's own
 `bash`, `write` and `edit` cannot touch it: publishing would require Full
 access. Plugin Host code runs outside the sandbox enforcement points, so these
@@ -53,8 +54,11 @@ In addition:
 
 ## Configuration
 
-- `root` — served folder; empty means `$DSH_STATIC_SERVE_DIR` (exported by the
-  container entrypoint), else `/data/static-serve`.
+- `root` — served folder where the symlinks are placed. The card pre-fills the
+  server default resolved at load: the deployment's own
+  `$DSH_STATIC_SERVE_DIR` (dsh-box exports it to `/data/static-serve`), else
+  the generic `/srv/static-serve`; clearing the field restores that fallback
+  chain. Editable from the plugin card, takes effect on the next call.
 - `checkBaseUrl` — base for the HTTP probe (default
   `http://127.0.0.1:8080/static-serve/`, the in-container gate); empty
   disables probing. The tools hold no gate credentials by design: the probe

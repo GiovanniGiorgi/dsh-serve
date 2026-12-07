@@ -1,4 +1,4 @@
-// Path logic of @local/dsh-static-serve — the whole security boundary lives
+// Path logic of dsh-serve — the whole security boundary lives
 // here, kept free of Cordis so it is unit-testable on its own (test/paths.test.mjs).
 //
 // The rule the tools enforce: a symlink inside the served folder may exist

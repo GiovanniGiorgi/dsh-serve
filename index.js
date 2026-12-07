@@ -1,4 +1,4 @@
-// Host half of @local/dsh-static-serve.
+// Host half of dsh-serve.
 //
 // Caddy — the gate in front of dsh — serves one folder (DSH_STATIC_SERVE_DIR,
 // default `/data/static-serve`) at `/static-serve/…`, behind the same password
@@ -29,18 +29,32 @@ import z from '@deepseek-ai/schemastery';
 import { checkContainment, inside, isValidName, probe, relativeLink } from './paths.js';
 
 /**
- * `root` — the served folder; empty means `$DSH_STATIC_SERVE_DIR`, exported by
- * the container entrypoint, else `/data/static-serve`.
+ * `root` — the served folder where symlinks are placed; empty means the
+ * deployment's own `$DSH_STATIC_SERVE_DIR` (dsh-box exports it to point at
+ * `/data/static-serve`), else the generic `/srv/static-serve`. Editable from
+ * the plugin card.
  * `checkBaseUrl` — base used for the unauthenticated HTTP probe that follows a
- * create (`401` proves Caddy routes the path through the gate, `404` means the
- * link is not being served). Empty disables probing; set it when the gate
+ * create (`401` proves the server routes the path behind the gate, `404` means
+ * the link is not being served). Empty disables probing; set it when the gate
  * listens elsewhere. Volatile so the card can edit it without a row restart.
  */
+
+/** Generic fallback when neither the setting nor `$DSH_STATIC_SERVE_DIR` names a folder:
+ *  the FHS site-data location — the neutral sibling of Apache's `DocumentRoot`. */
+const DEFAULT_SERVE_DIR = '/srv/static-serve';
+
+/** Server default resolved at module load, when the deployment's environment is
+ *  already set: it seeds the Config schema, so the plugin card shows the real
+ *  path instead of an empty field. */
+function defaultServeDir() {
+	return String(process.env.DSH_STATIC_SERVE_DIR ?? '').trim() || DEFAULT_SERVE_DIR;
+}
+
 export const Config = z.object({
 	root: z
 		.string()
-		.default('')
-		.description('Absolute path of the served folder (empty: $DSH_STATIC_SERVE_DIR, else /data/static-serve).')
+		.default(defaultServeDir())
+		.description('Absolute path of the served folder where the symlinks are placed. The field starts at the server default ($DSH_STATIC_SERVE_DIR when set, else /srv/static-serve); clearing it restores that fallback chain.')
 		.volatile(),
 	checkBaseUrl: z
 		.string()
@@ -56,9 +70,13 @@ function currentValue(value) {
 
 /** The served folder for this call, or `undefined` when unusable. */
 function serveDirOf(config) {
-	const raw = String(currentValue(config && config.root) ?? '').trim();
-	const value = raw || String(process.env.DSH_STATIC_SERVE_DIR ?? '').trim() || '/data/static-serve';
-	if (!path.isAbsolute(value) || value.includes('\0')) return void 0;
+	let value = String(currentValue(config && config.root) ?? '').trim();
+	// Precedence: the setting from the plugin card, then the deployment's own
+	// variable (dsh-box exports DSH_STATIC_SERVE_DIR), then the generic default.
+	if (!value) value = String(process.env.DSH_STATIC_SERVE_DIR ?? '').trim();
+	if (!value) value = DEFAULT_SERVE_DIR;
+	value = expandHome(value);
+	if (!value || !path.isAbsolute(value) || value.includes('\0')) return void 0;
 	return path.resolve(value);
 }
 
@@ -97,8 +115,8 @@ function gate(scope, exec, tool) {
 /** Serve folder probed as an existing directory, or the refusal. */
 async function resolvedServeDir(config) {
 	const dir = serveDirOf(config);
-	if (!dir) return { error: 'serve-dir-invalid', hint: 'Set an absolute served path in Plugins → Static serve.' };
-	if (!(await probe(dir)).directory) return { error: 'serve-dir-missing', root: dir, hint: 'The served folder does not exist; the container entrypoint creates it at startup.' };
+	if (!dir) return { error: 'serve-dir-invalid', hint: 'Set an absolute served path on the dsh-serve plugin card.' };
+	if (!(await probe(dir)).directory) return { error: 'serve-dir-missing', root: dir, hint: 'The served folder does not exist: create it, or set the real path on the dsh-serve plugin card.' };
 	return { dir };
 }
 
@@ -322,7 +340,7 @@ function unlinkTool(scope, config) {
 }
 
 const LIST_DESCRIPTION =
-	'List the served folder /data/static-serve (the static_serve_link names currently published): every entry with its kind, raw symlink target, whether the target exists, ' +
+	'List the served folder (the static_serve_link names currently published): every entry with its kind, raw symlink target, whether the target exists, ' +
 	'and whether it resolves inside this session\u2019s writable roots. Reading is allowed in every permission mode, including Read Only.';
 
 function listTool(scope, config) {

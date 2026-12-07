@@ -1,19 +1,21 @@
 {
-	"name": "@local/dsh-static-serve",
-	"version": "1.0.0",
+	"name": "dsh-serve",
+	"version": "1.1.0",
 	"private": true,
 	"type": "module",
-	"description": "Publish pages and static builds under /static-serve/ without Full access: static_serve_link and static_serve_unlink create or remove symlinks in the served folder from plugin Host code, accepting only targets that resolve inside the folders the calling session may actually write (its workspace and granted directories); static_serve_list shows the served entries with their validity.",
+	"description": "Publish pages and static builds under /static-serve/ without Full access: static_serve_link and static_serve_unlink create or remove symlinks in the served folder from plugin Host code, accepting only targets that resolve inside the folders the calling session may actually write (its workspace and granted directories); static_serve_list shows the served entries with their validity. The served folder is editable in the plugin card, and defaults to $DSH_STATIC_SERVE_DIR, else /srv/static-serve.",
 	"peerDependencies": {
 		"@deepseek-ai/schemastery": "^3.18.5"
 	},
 	"exports": {
 		".": "./index.js",
+		"./client": "./client.js",
 		"./locale/*.json": "./locale/*.json",
 		"./icon": "./icon.svg"
 	},
 	"files": [
 		"index.js",
+		"client.js",
 		"paths.js",
 		"cordis.patch.yml",
 		"locale/*.json",
@@ -23,6 +25,13 @@
 	"dsh": {
 		"bundle": {
 			"patch": "./cordis.patch.yml"
+		},
+		"client": {
+			"platform": "web",
+			"immediately": true,
+			"inject": [
+				"@deepseek-ai/dsh-client-ui-plugin-manager"
+			]
 		}
 	},
 	"scripts": {

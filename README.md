@@ -13,10 +13,11 @@ every session workspace, so under `workspace-write` the session's own `bash`,
 access. The plugin performs the one operation needed (place or remove a
 symlink) while refusing anything the calling session had no write access to.
 
-In a dsh-box deployment the defaults work out of the box: `root` falls back to
-`$DSH_STATIC_SERVE_DIR` (exported by the container entrypoint), then
-`/data/static-serve`; the probe defaults to
-`http://127.0.0.1:8080/static-serve/`.
+In a dsh-box deployment the defaults work out of the box: the card field `root`
+is pre-filled with `$DSH_STATIC_SERVE_DIR` (exported by the container
+entrypoint, pointing at `/data/static-serve`); without that variable the
+generic default is `/srv/static-serve`, and clearing the field restores the
+chain. The probe defaults to `http://127.0.0.1:8080/static-serve/`.
 
 ## Tools
 
